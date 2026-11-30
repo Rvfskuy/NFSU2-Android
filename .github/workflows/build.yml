@@ -3,83 +3,77 @@
 name: Build NFSU2 APK
 
 "on":
-workflow_dispatch:
-push:
-branches:
-- main
+  workflow_dispatch: {}
+  push:
+    branches:
+      - main
 
 jobs:
-build:
-runs-on: ubuntu-latest
+  build:
+    runs-on: ubuntu-latest
 
-steps:
-  - name: Checkout
-    uses: actions/checkout@v5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
 
-  - name: Setup Java
-    uses: actions/setup-java@v5
-    with:
-      distribution: temurin
-      java-version: '17'
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
 
-  - name: Setup Android SDK
-    run: |
-      echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
-      echo "/usr/local/lib/android/sdk/platform-tools" >> $GITHUB_PATH
-      echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
+      - name: Setup Android SDK
+        run: |
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+          echo "/usr/local/lib/android/sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
 
-  - name: Accept Android SDK Licenses
-    run: |
-      SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)
-      yes | "$SDKMANAGER" --licenses
+      - name: Accept Android SDK Licenses
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)
+          yes | "$SDKMANAGER" --licenses
 
-  - name: Install Android SDK 35
-    run: |
-      SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)
-      "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Android SDK 35
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
-  - name: Setup Gradle
-    uses: gradle/actions/setup-gradle@v4
-    with:
-      gradle-version: '8.7'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
-  - name: Find and Extract Project
-    run: |
-      mkdir project
-      ZIP_FILE=$(find . -name "NFSU2_Android_Prototype_v02.zip" -print -quit)
+      - name: Find and Extract Project
+        run: |
+          mkdir project
+          ZIP_FILE=$(find . -name "NFSU2_Android_Prototype_v02.zip" -print -quit)
 
-      if [ -z "$ZIP_FILE" ]; then
-        echo "ZIP FILE NOT FOUND!"
-        find . -maxdepth 4 -type f
-        exit 1
-      fi
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ZIP FILE NOT FOUND!"
+            find . -maxdepth 4 -type f
+            exit 1
+          fi
 
-      echo "Found ZIP: $ZIP_FILE"
-      unzip "$ZIP_FILE" -d project
+          echo "Found ZIP: $ZIP_FILE"
+          unzip "$ZIP_FILE" -d project
 
-  - name: Locate Gradle Project
-    run: |
-      if [ -f project/settings.gradle ]; then
-        echo "PROJECT_DIR=project" >> $GITHUB_ENV
-      else
-        SETTINGS_FILE=$(find project -name settings.gradle -print -quit)
-        if [ -z "$SETTINGS_FILE" ]; then
-          echo "settings.gradle tidak ditemukan!"
-          find project -maxdepth 4 -type f
-          exit 1
-        fi
-        echo "PROJECT_DIR=$(dirname "$SETTINGS_FILE")" >> $GITHUB_ENV
-      fi
+      - name: Locate Gradle Project
+        run: |
+          SETTINGS_FILE=$(find project -name settings.gradle -print -quit)
 
-  - name: Show Project Files
-    run: |
-      find project -maxdepth 4 -type f
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "settings.gradle tidak ditemukan!"
+            find project -maxdepth 4 -type f
+            exit 1
+          fi
 
-  - name: Build APK
-    run: gradle -p "$PROJECT_DIR" assembleDebug
+          echo "PROJECT_DIR=$(dirname "$SETTINGS_FILE")" >> "$GITHUB_ENV"
 
-  - name: Upload APK
-    uses: actions/upload-artifact@v4
-    with:
-      name: NFSU2-Android-APK
-      path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+      - name: Build APK
+        run: gradle -p "$PROJECT_DIR" assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NFSU2-Android-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk

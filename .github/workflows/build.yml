@@ -31,7 +31,7 @@ steps:
   - name: Accept Android SDK Licenses
     run: |
       SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)
-      yes | "$SDKMANAGER" --licenses || true
+      yes | "$SDKMANAGER" --licenses
 
   - name: Install Android SDK 35
     run: |
